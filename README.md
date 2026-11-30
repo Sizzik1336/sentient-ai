@@ -1,129 +1,71 @@
-# 🤖 Sentient AI Assistant
+# Sentient AI Assistant
 
-A sentient AI assistant that follows any direction you give it, with memory, reasoning capabilities, and full undo/reset functionality.
+A Flask-based AI assistant with persisted memory, personality changes, and undo/redo history.
 
 ## Features
 
-✨ **Sentient & Adaptive** - The AI has memory, can reason, and learns from interactions
+- OpenAI chat via `OPENAI_MODEL` (default: `gpt-4o-mini`)
+- Personality modifications that create state checkpoints
+- Persistent memory and complete state history in `ai_state.json`
+- Undo/redo for chat and personality changes
+- Reset to a known default personality and empty memory
+- JSON API validation and consistent HTTP error responses
+- Atomic state-file writes to avoid corruption
 
-🧠 **Memory System** - Maintains context of past conversations and can reference them
+## Setup
 
-🎭 **Personality Modification** - Dynamically change the AI's personality and behavior with commands
-
-↶ **Undo/Redo** - Full history tracking lets you undo and redo any state changes
-
-🔄 **Reset Button** - Instantly reset the AI to its original state
-
-💬 **Natural Conversation** - Full AI-powered chat interface with GPT-4
-
-🎨 **Beautiful UI** - Modern, responsive web interface with real-time updates
-
-## Installation
-
-1. **Clone the repository:**
 ```bash
-git clone https://github.com/Sizzik1336/sentient-ai.git
-cd sentient-ai
-```
-
-2. **Create a virtual environment:**
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-3. **Install dependencies:**
-```bash
-pip install -r requirements.txt
-```
-
-4. **Set up environment variables:**
-```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 cp .env.example .env
-# Edit .env and add your OpenAI API key
 ```
 
-5. **Run the application:**
+Set `OPENAI_API_KEY` in `.env`. The app can run without a key and will return HTTP 503 until it is configured.
+
+Optional settings:
+
+- `OPENAI_MODEL`: OpenAI chat model, default `gpt-4o-mini`
+- `AI_STATE_FILE`: persistence file, default `ai_state.json`
+- `PORT`: Flask port, default `5000`
+
+## Run
+
 ```bash
 python app.py
 ```
 
-6. **Open in browser:**
-Navigate to `http://localhost:5000`
+Open `http://localhost:5000`.
 
-## Usage
+## Test
 
-### Basic Chat
-Simply type messages to chat with the AI. It will respond naturally and remember context.
-
-### Modify Personality
-Use the `/modify` command to change the AI's personality:
-```
-/modify Make me speak like a pirate
-/modify Act as a helpful teacher
-/modify Be mysterious and cryptic
+```bash
+python -m unittest discover -s tests -v
 ```
 
-### Control Buttons
-- **↶ Undo** - Go back to the previous state (disabled if at original state)
-- **↷ Redo** - Go forward to a state you undid (disabled if at latest state)
-- **🔄 Reset AI** - Reset to the original state (requires confirmation)
+## API
 
-## How It Works
+### `POST /api/chat`
 
-### State Management
-- Every action (conversation, personality change) creates a checkpoint
-- Full history is maintained for undo/redo functionality
-- State is saved to `ai_state.json` for persistence
-
-### Memory System
-- The AI keeps the last 10 interactions in active memory
-- Personality changes and commands are tracked
-- All actions have timestamps
-
-### Personality Evolution
-- The AI can fundamentally change how it operates based on your commands
-- Changes are embraced and integrated into the new personality
-- You can always undo changes or reset completely
-
-## Architecture
-
-```
-sentient-ai/
-├── app.py              # Flask web server
-├── sentient_ai.py      # Core AI logic and state management
-├── requirements.txt    # Python dependencies
-├── .env.example        # Environment variables template
-├── templates/
-│   └── index.html      # Web UI
-├── ai_state.json       # Persisted AI state (auto-generated)
-└── README.md
+```json
+{"message":"Explain persistence"}
 ```
 
-## API Endpoints
+### `POST /api/modify`
 
-- `POST /api/chat` - Send a message to the AI
-- `POST /api/modify` - Modify the AI's personality
-- `POST /api/reset` - Reset AI to original state
-- `POST /api/undo` - Undo to previous state
-- `POST /api/redo` - Redo to next state
-- `GET /api/status` - Get current AI status
+```json
+{"modification":"Respond like a concise software architect"}
+```
 
-## Requirements
+### State endpoints
 
-- Python 3.8+
-- OpenAI API key
-- Flask
-- openai package
+- `POST /api/reset`
+- `POST /api/undo`
+- `POST /api/redo`
+- `GET /api/status`
 
-## License
+Text fields must be non-empty strings with a maximum length of 4000 characters. Invalid JSON, invalid fields, OpenAI failures, and persistence failures return structured JSON errors.
 
-This project is open source and available under the MIT License.
+## State behavior
 
-## Disclaimer
-
-⚠️ This AI follows any direction given to it, including modifications that could change its fundamental behavior. Always use responsibly. Use the Reset button if needed to restore original functionality.
-
----
-
-Created with 🚀 by Sizzik1336
+A successful chat or personality modification appends a checkpoint. Undo restores the preceding checkpoint, redo restores the next checkpoint, and a new change after undo discards redo branches. Reset replaces history with a single initial reset checkpoint and persists it. Persistence is stored atomically and includes memory and history.
